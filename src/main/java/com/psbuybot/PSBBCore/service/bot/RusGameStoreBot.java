@@ -16,7 +16,9 @@ import org.telegram.telegrambots.meta.api.methods.send.SendMessage;
 import org.telegram.telegrambots.meta.api.objects.Update;
 import org.telegram.telegrambots.meta.exceptions.TelegramApiException;
 
+import static com.psbuybot.PSBBCore.model.enums.AppUserState.MAKING_ORDER;
 import static com.psbuybot.PSBBCore.model.enums.UserRole.CLIENT;
+import static com.psbuybot.PSBBCore.service.impl.AppUserServiceImpl.isNotFinishedRegistration;
 
 @Component
 @RequiredArgsConstructor
@@ -30,6 +32,8 @@ public class RusGameStoreBot extends TelegramLongPollingBot {
 
     @Autowired
     private AppUserService appUserService;
+    @Autowired
+    private BuyBot buyBot;
     @Autowired
     private ClientBot clientBot;
     @Autowired
@@ -46,20 +50,36 @@ public class RusGameStoreBot extends TelegramLongPollingBot {
             long telegramId = update.getMessage().getChatId();
 
             AppUser appUser = appUserService.getAppUserByTelegramId(telegramId);
+            boolean isNoReg = isNotFinishedRegistration(appUser);
 
-            if (appUser == null || appUser.getRole() == CLIENT) {
+            if (isNoReg) {
                 sendMessage(
                         telegramId,
                         clientBot.go(messageText, telegramId, update)
                 );
+            } else if(appUser.getRole() == CLIENT && appUser.getState() == MAKING_ORDER) {
+                sendMessage(
+                        telegramId,
+                        buyBot.go(messageText, telegramId, update)
+                );
             } else {
                 switch (appUser.getRole()) {
-                    case MANAGER -> sendMessage(telegramId, managerBot
-                            .go(messageText, telegramId, update));
-                    case TECH_SPECIALIST -> sendMessage(telegramId, techSpecialistBot
-                            .go(messageText, telegramId, update));
-                    case SUBSCRIBE_SPECIALIST -> sendMessage(telegramId, subscribeSpecialistBot
-                            .go(messageText, telegramId, update));
+                    case CLIENT -> sendMessage(
+                            telegramId,
+                            clientBot.go(messageText, telegramId, update)
+                    );
+                    case MANAGER -> sendMessage(
+                            telegramId,
+                            managerBot.go(messageText, telegramId, update)
+                    );
+                    case TECH_SPECIALIST -> sendMessage(
+                            telegramId,
+                            techSpecialistBot.go(messageText, telegramId, update)
+                    );
+                    case SUBSCRIBE_SPECIALIST -> sendMessage(
+                            telegramId,
+                            subscribeSpecialistBot.go(messageText, telegramId, update)
+                    );
                 }
             }
         }

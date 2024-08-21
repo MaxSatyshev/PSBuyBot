@@ -16,6 +16,7 @@ public class AppUserMapper {
                 .role(appUserDto.getRole())
                 .address(appUserDto.getAddress())
                 .balance(appUserDto.getBalance())
+                .state(appUserDto.getState())
                 .build();
     }
 }

@@ -18,6 +18,6 @@ public class ItemDto {
     private ItemType type;
     private Category category;
     private SubCategory subCategory;
-    private String description;
+    private String name;
     private Integer count;
 }

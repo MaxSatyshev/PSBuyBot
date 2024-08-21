@@ -27,12 +27,12 @@ public class Order {
     @Column(name = "telegram_user_id")
     private Long telegramUserId;
 
-    @Column(name = "type")
+    @Column(name = "item_type")
     @Enumerated(value = EnumType.STRING)
-    private ItemType type;
+    private ItemType itemType;
 
-    @Column(name = "item_description")
-    private String itemDescription;
+    @Column(name = "item_name")
+    private String itemName;
 
     @Column(name = "state")
     @Enumerated(value = EnumType.STRING)

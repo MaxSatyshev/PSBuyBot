@@ -1,5 +1,6 @@
 package com.psbuybot.PSBBCore.model;
 
+import com.psbuybot.PSBBCore.model.enums.AppUserState;
 import com.psbuybot.PSBBCore.model.enums.UserRole;
 import jakarta.persistence.*;
 import lombok.*;
@@ -43,4 +44,8 @@ public class AppUser {
 
     @Column(name = "balance")
     private Integer balance;
+
+    @Column(name = "state")
+    @Enumerated(value = EnumType.STRING)
+    private AppUserState state;
 }

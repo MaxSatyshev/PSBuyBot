@@ -23,4 +23,12 @@ public class AppUserServiceImpl implements AppUserService {
     public AppUser getAppUserByTelegramId(Long telegramId) {
         return appUserRepository.findAppUserByTelegramUserId(telegramId);
     }
+
+    public static boolean isNotFinishedRegistration(AppUser appUser) {
+        return appUser == null
+                || appUser.getFullName() == null
+                || appUser.getPhoneNumber() == null
+                || appUser.getAddress() == null
+                || appUser.getBirthdayDate() == null;
+    }
 }

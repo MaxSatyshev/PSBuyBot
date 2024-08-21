@@ -10,8 +10,8 @@ public class OrderMapper {
     public static Order map(OrderDto orderDto) {
         return Order.builder()
                 .telegramUserId(orderDto.getTelegramUserId())
-                .type(orderDto.getType())
-                .itemDescription(orderDto.getItemDescription())
+                .itemType(orderDto.getType())
+                .itemName(orderDto.getItemDescription())
                 .state(orderDto.getState())
                 .price(orderDto.getPrice())
                 .date(orderDto.getDate())

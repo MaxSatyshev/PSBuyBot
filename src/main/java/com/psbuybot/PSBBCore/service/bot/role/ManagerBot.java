@@ -3,7 +3,7 @@ package com.psbuybot.PSBBCore.service.bot.role;
 import com.psbuybot.PSBBCore.model.AppUser;
 import com.psbuybot.PSBBCore.service.AppUserService;
 import com.psbuybot.PSBBCore.service.OrderService;
-import com.psbuybot.PSBBCore.service.bot.AbstractRoleBot;
+import com.psbuybot.PSBBCore.service.bot.AbstractBot;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
@@ -14,7 +14,7 @@ import java.time.ZoneId;
 
 @Component
 @RequiredArgsConstructor
-public class ManagerBot implements AbstractRoleBot {
+public class ManagerBot implements AbstractBot {
 
     @Autowired
     private AppUserService appUserService;

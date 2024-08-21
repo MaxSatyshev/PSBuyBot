@@ -34,9 +34,12 @@ public class Item {
     @Enumerated(value = EnumType.STRING)
     private SubCategory subCategory;
 
-    @Column(name = "description")
-    private String description;
+    @Column(name = "name")
+    private String name;
 
     @Column(name = "count")
     private Integer count;
+
+    @Column(name = "price")
+    private Integer price;
 }

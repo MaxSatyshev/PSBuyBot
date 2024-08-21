@@ -1,5 +1,6 @@
 package com.psbuybot.PSBBCore.model.dto;
 
+import com.psbuybot.PSBBCore.model.enums.AppUserState;
 import com.psbuybot.PSBBCore.model.enums.UserRole;
 import lombok.*;
 import lombok.experimental.SuperBuilder;
@@ -20,4 +21,5 @@ public class AppUserDto {
     private String phoneNumber;
     private LocalDate birthdayDate;
     private Integer balance;
+    private AppUserState state;
 }

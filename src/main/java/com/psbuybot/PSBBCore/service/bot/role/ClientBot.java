@@ -2,24 +2,45 @@ package com.psbuybot.PSBBCore.service.bot.role;
 
 import com.psbuybot.PSBBCore.mapper.AppUserMapper;
 import com.psbuybot.PSBBCore.model.AppUser;
-import com.psbuybot.PSBBCore.model.enums.UserRole;
+import com.psbuybot.PSBBCore.model.Item;
+import com.psbuybot.PSBBCore.model.Order;
 import com.psbuybot.PSBBCore.model.dto.AppUserDto;
+import com.psbuybot.PSBBCore.model.enums.OrderState;
 import com.psbuybot.PSBBCore.service.AppUserService;
-import com.psbuybot.PSBBCore.service.bot.AbstractRoleBot;
+import com.psbuybot.PSBBCore.service.ItemService;
+import com.psbuybot.PSBBCore.service.OrderService;
+import com.psbuybot.PSBBCore.service.bot.AbstractBot;
+import com.psbuybot.PSBBCore.service.bot.BuyBot;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import org.telegram.telegrambots.meta.api.objects.Update;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.time.format.DateTimeParseException;
+import java.util.List;
+import java.util.Objects;
+
+import static com.psbuybot.PSBBCore.model.enums.AppUserState.DEFAULT;
+import static com.psbuybot.PSBBCore.model.enums.AppUserState.MAKING_ORDER;
+import static com.psbuybot.PSBBCore.model.enums.OrderState.*;
+import static com.psbuybot.PSBBCore.model.enums.UserRole.CLIENT;
+import static com.psbuybot.PSBBCore.service.impl.AppUserServiceImpl.isNotFinishedRegistration;
 
 @Component
 @RequiredArgsConstructor
-public class ClientBot implements AbstractRoleBot {
+public class ClientBot implements AbstractBot {
 
     @Autowired
     private AppUserService appUserService;
+    @Autowired
+    private OrderService orderService;
+    @Autowired
+    private BuyBot buyBot;
+    @Autowired
+    private ItemService itemService;
 
     @Override
     public String go(String messageText, long telegramId, Update update) {
@@ -30,6 +51,8 @@ public class ClientBot implements AbstractRoleBot {
             return startCommandReceived(telegramId, name);
         } else if (isNotFinishedRegistration(appUser)) {
             return processRegistration(telegramId, messageText);
+        } else if (isInItemNames(messageText)) {
+            return createNewOrder(messageText, telegramId, update);
         } else {
             return switch (messageText) {
                 case "/start" -> startCommandReceived(telegramId, name);
@@ -39,26 +62,23 @@ public class ClientBot implements AbstractRoleBot {
                 case "/history" -> showHistory(telegramId);
                 case "/service" -> showServices(telegramId);
                 case "/products" -> showProducts(telegramId);
+                case "/sony" -> showSonyCategory(telegramId);
+                case "/xbox" -> showXboxCategory(telegramId);
+                case "/nintendo" -> showNintendoCategory(telegramId);
                 default -> "Для взаимодействия с магазином пиши /menu";
             };
         }
     }
 
-    private boolean isNotFinishedRegistration(AppUser appUser) {
-        return appUser.getFullName() == null
-                || appUser.getPhoneNumber() == null
-                || appUser.getAddress() == null
-                || appUser.getBirthdayDate() == null;
-    }
-
     private String startCommandReceived(long telegramId, String name) {
         AppUser appUser = appUserService.getAppUserByTelegramId(telegramId);
 
-        if(appUser == null) {
+        if (appUser == null) {
             AppUserDto appUserDto = AppUserDto.builder()
                     .telegramUserId(telegramId)
-                    .role(UserRole.CLIENT)
+                    .role(CLIENT)
                     .balance(0)
+                    .state(DEFAULT)
                     .build();
             appUserService.saveAppUser(AppUserMapper.map(appUserDto));
             return "Привет, " + name + "! Пожалуйста, пройди регистрацию.\nВведите ваше ФИО:";
@@ -97,6 +117,33 @@ public class ClientBot implements AbstractRoleBot {
         return "Для использования бота введите команду /menu";
     }
 
+    private boolean isInItemNames(String messageText) {
+        List<Item> items = itemService.getAllItems();
+        return items.stream()
+                .map(Item::getName)
+                .anyMatch(messageText::equals);
+    }
+
+    private String createNewOrder(String messageText, long telegramId, Update update) {
+        Item item = itemService.getItemByName(messageText);
+
+        Order order = Order.builder()
+                .telegramUserId(telegramId)
+                .itemType(item.getType())
+                .itemName(item.getName())
+                .state(CREATE)
+                .price(item.getPrice())
+                .date(LocalDateTime.now(ZoneId.of("UTC+3")))
+                .build();
+        orderService.saveOrder(order);
+
+        AppUser appUser = appUserService.getAppUserByTelegramId(telegramId);
+        appUser.setState(MAKING_ORDER);
+        appUserService.saveAppUser(appUser);
+
+        return buyBot.go(messageText, telegramId, update);
+    }
+
     private String showMenu(long telegramId) {
         return """
                 Главное меню:
@@ -127,20 +174,29 @@ public class ClientBot implements AbstractRoleBot {
     }
 
     private String showHistory(long telegramId) {
-        return """
-                История заказов:
-                18.09 | Подписка PS Plus Deluxe 1 месяц - 249₽
-                16.08 | Подписка Xbox Ultimate GamePass 1 месяц - 399₽
-                """;
+        StringBuilder sb = new StringBuilder();
+        List<Order> orders = orderService.getAllOrderByTelegramId(telegramId);
+
+        sb.append("История заказов:\n");
+        for(Order order : orders) {
+            sb.append(order.getDate() + " | " + order.getItemName() + " - " + order.getPrice() + "₽\n");
+        }
+
+        return sb.toString();
     }
 
     private String showServices(long telegramId) {
+
         return """
-                Выберите нужный пункт меню:
+                Для оформления заказа выберите нужный пункт меню:
                 1. PlayStation Plus
                 2. Xbox Game Pass
                 3. Nintendo Online
                 4. Игры по запросу""";
+    }
+
+    private String buy(long telegramId) {
+        return null;
     }
 
     private String showProducts(long telegramId) {
@@ -149,5 +205,17 @@ public class ClientBot implements AbstractRoleBot {
                 1. PlayStation
                 2. Xbox
                 3. Nintendo""";
+    }
+
+    private String showSonyCategory(long telegramId) {
+        return null;
+    }
+
+    private String showXboxCategory(long telegramId) {
+        return null;
+    }
+
+    private String showNintendoCategory(long telegramId) {
+        return null;
     }
 }
