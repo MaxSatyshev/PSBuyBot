@@ -5,33 +5,86 @@
         xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
                       http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.8.xsd">
 
-    <changeSet id="create-user-table" author="MaxSatyshev">
+    <changeSet id="create-tables" author="MaxSatyshev">
+
         <createTable tableName="user">
             <column name="id" type="BIGINT" autoIncrement="true" startWith="1">
                 <constraints primaryKey="true" nullable="false"/>
             </column>
             <column name="telegram_user_id" type="BIGINT">
-                <constraints nullable="false" unique="true"/>
+                <constraints nullable="true" unique="true"/>
             </column>
             <column name="role" type="VARCHAR(20)">
-                <constraints nullable="false"/>
-            </column>
-            <column name="phone_number" type="VARCHAR(20)">
-                <constraints nullable="false" unique="true"/>
-            </column>
-            <column name="full_name" type="VARCHAR(100)">
-                <constraints nullable="false"/>
-            </column>
-            <column name="balance" type="DECIMAL(10,2)">
                 <constraints nullable="true"/>
             </column>
-            <column name="address" type="VARCHAR(200)">
+            <column name="phone_number" type="VARCHAR(20)">
+                <constraints nullable="true" unique="true"/>
+            </column>
+            <column name="full_name" type="VARCHAR(100)">
+                <constraints nullable="true"/>
+            </column>
+            <column name="balance" type="INT">
                 <constraints nullable="false"/>
+            </column>
+            <column name="address" type="VARCHAR(250)">
+                <constraints nullable="true"/>
             </column>
             <column name="birthday_date" type="DATE">
                 <constraints nullable="true"/>
             </column>
         </createTable>
+
+        <createTable tableName="order">
+            <column name="id" type="BIGINT" autoIncrement="true" startWith="1">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="telegram_user_id" type="BIGINT">
+                <constraints nullable="true" unique="true"/>
+            </column>
+            <column name="type" type="VARCHAR(20)">
+                <constraints nullable="true"/>
+            </column>
+            <column name="item_description" type="VARCHAR(200)">
+                <constraints nullable="true" unique="true"/>
+            </column>
+            <column name="state" type="VARCHAR(20)">
+                <constraints nullable="true"/>
+            </column>
+            <column name="price" type="INT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="comment" type="VARCHAR(300)">
+                <constraints nullable="true"/>
+            </column>
+            <column name="date" type="TIMESTAMP">
+                <constraints nullable="true"/>
+            </column>
+        </createTable>
+
+        <createTable tableName="item">
+            <column name="id" type="BIGINT" autoIncrement="true" startWith="1">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="type" type="VARCHAR(20)">
+                <constraints nullable="true"/>
+            </column>
+            <column name="category" type="VARCHAR(30)">
+                <constraints nullable="true"/>
+            </column>
+            <column name="sub_category" type="VARCHAR(30)">
+                <constraints nullable="true"/>
+            </column>
+            <column name="description" type="VARCHAR(200)">
+                <constraints nullable="true" unique="true"/>
+            </column>
+            <column name="price" type="INT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="count" type="INT">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+
     </changeSet>
 
 </databaseChangeLog>

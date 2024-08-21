@@ -1,4 +1,4 @@
-package com.psbuybot.PSBBCore.model;
+package com.psbuybot.PSBBCore.model.enums;
 
 public enum UserRole {
     CLIENT,
