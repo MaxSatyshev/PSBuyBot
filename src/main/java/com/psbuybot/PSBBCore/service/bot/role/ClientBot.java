@@ -5,7 +5,8 @@ import com.psbuybot.PSBBCore.model.AppUser;
 import com.psbuybot.PSBBCore.model.Item;
 import com.psbuybot.PSBBCore.model.Order;
 import com.psbuybot.PSBBCore.model.dto.AppUserDto;
-import com.psbuybot.PSBBCore.model.enums.OrderState;
+import com.psbuybot.PSBBCore.model.enums.Category;
+import com.psbuybot.PSBBCore.model.enums.SubCategory;
 import com.psbuybot.PSBBCore.service.AppUserService;
 import com.psbuybot.PSBBCore.service.ItemService;
 import com.psbuybot.PSBBCore.service.OrderService;
@@ -20,12 +21,13 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeParseException;
+import java.util.Comparator;
 import java.util.List;
-import java.util.Objects;
 
 import static com.psbuybot.PSBBCore.model.enums.AppUserState.DEFAULT;
 import static com.psbuybot.PSBBCore.model.enums.AppUserState.MAKING_ORDER;
-import static com.psbuybot.PSBBCore.model.enums.OrderState.*;
+import static com.psbuybot.PSBBCore.model.enums.Category.*;
+import static com.psbuybot.PSBBCore.model.enums.OrderState.CREATE;
 import static com.psbuybot.PSBBCore.model.enums.UserRole.CLIENT;
 import static com.psbuybot.PSBBCore.service.impl.AppUserServiceImpl.isNotFinishedRegistration;
 
@@ -56,15 +58,15 @@ public class ClientBot implements AbstractBot {
         } else {
             return switch (messageText) {
                 case "/start" -> startCommandReceived(telegramId, name);
-                case "/menu" -> showMenu(telegramId);
+                case "/menu" -> showMenu();
                 case "/profile" -> showProfile(telegramId);
                 case "/balance" -> showBalance(telegramId);
                 case "/history" -> showHistory(telegramId);
                 case "/service" -> showServices(telegramId);
                 case "/products" -> showProducts(telegramId);
-                case "/sony" -> showSonyCategory(telegramId);
-                case "/xbox" -> showXboxCategory(telegramId);
-                case "/nintendo" -> showNintendoCategory(telegramId);
+                case "/sony" -> showSonyCategory();
+                case "/xbox" -> showXboxCategory();
+                case "/nintendo" -> showNintendoCategory();
                 default -> "Для взаимодействия с магазином пиши /menu";
             };
         }
@@ -144,7 +146,7 @@ public class ClientBot implements AbstractBot {
         return buyBot.go(messageText, telegramId, update);
     }
 
-    private String showMenu(long telegramId) {
+    private String showMenu() {
         return """
                 Главное меню:
                 1. Мой профиль - /profile
@@ -188,7 +190,7 @@ public class ClientBot implements AbstractBot {
     private String showServices(long telegramId) {
 
         return """
-                Для оформления заказа выберите нужный пункт меню:
+                Для оформления заказа выберите нужный товар:
                 1. PlayStation Plus
                 2. Xbox Game Pass
                 3. Nintendo Online
@@ -202,20 +204,65 @@ public class ClientBot implements AbstractBot {
     private String showProducts(long telegramId) {
         return """
                 Выберите нужный пункт меню:
-                1. PlayStation
-                2. Xbox
-                3. Nintendo""";
+                1. PlayStation /sony
+                2. Xbox /xbox
+                3. Nintendo /nintendo""";
     }
 
-    private String showSonyCategory(long telegramId) {
-        return null;
+    private String showSonyCategory() {
+        StringBuilder sb = new StringBuilder();
+            List<Item> items = itemService.getAllItemsByCategory(Sony);
+
+        sb.append("Для оформления заказа выберите нужный товар:\n\n");
+        sb.append("----------Sony----------");
+        buildItemsMessage(sb, items);
+
+        return sb.toString();
     }
 
-    private String showXboxCategory(long telegramId) {
-        return null;
+    private String showXboxCategory() {
+        StringBuilder sb = new StringBuilder();
+        List<Item> items = itemService.getAllItemsByCategory(Xbox);
+
+        sb.append("Для оформления заказа выберите нужный товар:\n\n");
+        sb.append("----------Xbox----------");
+        buildItemsMessage(sb, items);
+
+        return sb.toString();
     }
 
-    private String showNintendoCategory(long telegramId) {
-        return null;
+    private String showNintendoCategory() {
+        StringBuilder sb = new StringBuilder();
+        List<Item> items = itemService.getAllItemsByCategory(Nintendo);
+
+        sb.append("Для оформления заказа выберите нужный товар:\n\n");
+        sb.append("----------Nintendo----------");
+        buildItemsMessage(sb, items);
+
+        return sb.toString();
+    }
+
+    private void buildItemsMessage(StringBuilder sb, List<Item> items) {
+        SubCategory currentSubCategory = null;
+        items.sort(Comparator.comparing(Item::getSubCategory));
+        for (Item item : items) {
+            // Проверяем смену категории
+            if (!item.getSubCategory().equals(currentSubCategory)) {
+                currentSubCategory = item.getSubCategory();
+                sb.append("\n");
+            }
+
+            // Добавляем информацию об элементе
+            appendItemInfo(sb, item);
+        }
+    }
+
+    private void appendItemInfo(StringBuilder sb, Item item) {
+        sb.append(item.getName())
+                .append(": ")
+                .append(item.getCount())
+                .append(" шт. ")
+                .append(item.getPrice())
+                .append(" ₽\n");
     }
 }

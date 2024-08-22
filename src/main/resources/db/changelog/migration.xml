@@ -42,13 +42,13 @@
                 <constraints primaryKey="true" nullable="false"/>
             </column>
             <column name="telegram_user_id" type="BIGINT">
-                <constraints nullable="true" unique="true"/>
+                <constraints nullable="true"/>
             </column>
             <column name="item_type" type="VARCHAR(20)">
                 <constraints nullable="true"/>
             </column>
             <column name="item_name" type="VARCHAR(200)">
-                <constraints nullable="true" unique="true"/>
+                <constraints nullable="true"/>
             </column>
             <column name="state" type="VARCHAR(20)">
                 <constraints nullable="true"/>
