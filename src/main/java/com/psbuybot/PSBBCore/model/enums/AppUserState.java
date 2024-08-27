@@ -2,5 +2,12 @@ package com.psbuybot.PSBBCore.model.enums;
 
 public enum AppUserState {
     DEFAULT,
-    MAKING_ORDER
+
+    //Клиент
+    MAKING_ORDER,
+
+    //Менеджер
+    CREATE_ITEM,
+    DELETE_ITEM,
+    UPDATE_ITEM
 }

@@ -15,9 +15,11 @@ import org.springframework.stereotype.Component;
 @Data
 @RequiredArgsConstructor
 public class ItemDto {
+    private Long id;
     private ItemType type;
     private Category category;
     private SubCategory subCategory;
     private String name;
     private Integer count;
+    private Integer price;
 }

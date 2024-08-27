@@ -5,8 +5,6 @@ import com.psbuybot.PSBBCore.model.AppUser;
 import com.psbuybot.PSBBCore.model.Item;
 import com.psbuybot.PSBBCore.model.Order;
 import com.psbuybot.PSBBCore.model.dto.AppUserDto;
-import com.psbuybot.PSBBCore.model.enums.Category;
-import com.psbuybot.PSBBCore.model.enums.SubCategory;
 import com.psbuybot.PSBBCore.service.AppUserService;
 import com.psbuybot.PSBBCore.service.ItemService;
 import com.psbuybot.PSBBCore.service.OrderService;
@@ -21,12 +19,10 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeParseException;
-import java.util.Comparator;
 import java.util.List;
 
 import static com.psbuybot.PSBBCore.model.enums.AppUserState.DEFAULT;
 import static com.psbuybot.PSBBCore.model.enums.AppUserState.MAKING_ORDER;
-import static com.psbuybot.PSBBCore.model.enums.Category.*;
 import static com.psbuybot.PSBBCore.model.enums.OrderState.CREATE;
 import static com.psbuybot.PSBBCore.model.enums.UserRole.CLIENT;
 import static com.psbuybot.PSBBCore.service.impl.AppUserServiceImpl.isNotFinishedRegistration;
@@ -62,8 +58,8 @@ public class ClientBot implements AbstractBot {
                 case "/profile" -> showProfile(telegramId);
                 case "/balance" -> showBalance(telegramId);
                 case "/history" -> showHistory(telegramId);
-                case "/service" -> showServices(telegramId);
-                case "/products" -> showProducts(telegramId);
+                case "/service" -> showServices();
+                case "/products" -> showProducts();
                 case "/sony" -> showSonyCategory();
                 case "/xbox" -> showXboxCategory();
                 case "/nintendo" -> showNintendoCategory();
@@ -187,21 +183,14 @@ public class ClientBot implements AbstractBot {
         return sb.toString();
     }
 
-    private String showServices(long telegramId) {
+    private String showServices() {
+        StringBuilder sb = new StringBuilder();
+        sb.append("Для оформления заказа выберите нужный товар:\n\n");
 
-        return """
-                Для оформления заказа выберите нужный товар:
-                1. PlayStation Plus
-                2. Xbox Game Pass
-                3. Nintendo Online
-                4. Игры по запросу""";
+        return itemService.buildServiceMessage(sb);
     }
 
-    private String buy(long telegramId) {
-        return null;
-    }
-
-    private String showProducts(long telegramId) {
+    private String showProducts() {
         return """
                 Выберите нужный пункт меню:
                 1. PlayStation /sony
@@ -211,58 +200,22 @@ public class ClientBot implements AbstractBot {
 
     private String showSonyCategory() {
         StringBuilder sb = new StringBuilder();
-            List<Item> items = itemService.getAllItemsByCategory(Sony);
-
         sb.append("Для оформления заказа выберите нужный товар:\n\n");
-        sb.append("----------Sony----------");
-        buildItemsMessage(sb, items);
 
-        return sb.toString();
+        return itemService.buildSonyMessage(sb);
     }
 
     private String showXboxCategory() {
         StringBuilder sb = new StringBuilder();
-        List<Item> items = itemService.getAllItemsByCategory(Xbox);
-
         sb.append("Для оформления заказа выберите нужный товар:\n\n");
-        sb.append("----------Xbox----------");
-        buildItemsMessage(sb, items);
 
-        return sb.toString();
+        return itemService.buildXboxMessage(sb);
     }
 
     private String showNintendoCategory() {
         StringBuilder sb = new StringBuilder();
-        List<Item> items = itemService.getAllItemsByCategory(Nintendo);
-
         sb.append("Для оформления заказа выберите нужный товар:\n\n");
-        sb.append("----------Nintendo----------");
-        buildItemsMessage(sb, items);
 
-        return sb.toString();
-    }
-
-    private void buildItemsMessage(StringBuilder sb, List<Item> items) {
-        SubCategory currentSubCategory = null;
-        items.sort(Comparator.comparing(Item::getSubCategory));
-        for (Item item : items) {
-            // Проверяем смену категории
-            if (!item.getSubCategory().equals(currentSubCategory)) {
-                currentSubCategory = item.getSubCategory();
-                sb.append("\n");
-            }
-
-            // Добавляем информацию об элементе
-            appendItemInfo(sb, item);
-        }
-    }
-
-    private void appendItemInfo(StringBuilder sb, Item item) {
-        sb.append(item.getName())
-                .append(": ")
-                .append(item.getCount())
-                .append(" шт. ")
-                .append(item.getPrice())
-                .append(" ₽\n");
+        return itemService.buildNintendoMessage(sb);
     }
 }
