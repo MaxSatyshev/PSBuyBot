@@ -19,7 +19,7 @@ public class BuyBot implements AbstractBot {
 
     @Override
     public String go(String messageText, long telegramId, Update update) {
-        List<Order> orders = orderService.getAllOrderByTelegramId(telegramId);
+        List<Order> orders = orderService.getAllOrdersByTelegramId(telegramId);
         Order order = orders.get(0);
         LocalDateTime date = order.getDate();
         return "Твой заказ:\n" +

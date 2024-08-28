@@ -16,8 +16,11 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import org.telegram.telegrambots.meta.api.objects.Update;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.time.format.DateTimeParseException;
+import java.util.Date;
 import java.util.List;
 import java.util.function.Function;
 
@@ -52,6 +55,7 @@ public class ManagerBot implements AbstractBot {
                 case DELETE_ITEM -> deleteItem(messageText, telegramId);
                 case UPDATE_ITEM -> updateCountItem(messageText, telegramId);
                 case CREATE_ITEM -> createItem(messageText, telegramId);
+                case CHECK_HISTORY -> ordersHistory(messageText, telegramId);
                 default -> "Произошло чёт не то, поздравляю ты нашел баг. Держи шоколадку :)";
             };
         }
@@ -67,7 +71,7 @@ public class ManagerBot implements AbstractBot {
             case "/delete" -> deleteItem(messageText, telegramId);
             case "/update" -> updateCountItem(messageText, telegramId);
             case "/cancel" -> cancel(telegramId);
-            case "/history" -> ordersHistory();
+            case "/history" -> ordersHistory(messageText, telegramId);
             default -> "Для использования бота введите команду /start";
         };
     }
@@ -115,24 +119,6 @@ public class ManagerBot implements AbstractBot {
 
         buildOrdersMessage(sb, orders);
         return sb.toString();
-    }
-
-    private void buildOrdersMessage(StringBuilder sb, List<Order> orders) {
-        for (Order order : orders) {
-            LocalDateTime date = order.getDate();
-            AppUser appUser = appUserService.getAppUserByTelegramId(order.getTelegramUserId());
-
-            String comment = order.getComment();
-            if (comment.isBlank()) comment = "комментарий не добавлен.";
-            String orderMsg = "Заказ №" + order.getId() + ":\n" +
-                    "Имя заказчика: " + appUser.getFullName() + "\n" +
-                    "Наименование товара: " + order.getItemName() + "\n" +
-                    "Цена товара: " + order.getPrice() + "₽\n" +
-                    "Дата заказа: " + date.getHour() + ":" + date.getMinute() + " " + date.getDayOfMonth() + "/" + date.getMonthValue() + "\n" +
-                    "Комментарий к заказу: " + comment + "\n" +
-                    "------------------------------\n";
-            sb.append(orderMsg);
-        }
     }
 
     private String showItem() {
@@ -346,7 +332,54 @@ public class ManagerBot implements AbstractBot {
         }, "Количество товара должно быть целым числом.");
     }
 
+    //------------------------------------------------------------------------------------------------------------------
+
+    private String ordersHistory(String messageText, long telegramId) {
+        AppUser user = appUserService.getAppUserByTelegramId(telegramId);
+
+        if (user.getState() == DEFAULT) {
+            user.setState(CHECK_HISTORY);
+            appUserService.saveAppUser(user);
+            return "Укажите дату заказа в таком формате: 2003-07-09";
+        } else {
+            try {
+                LocalDate date = LocalDate.parse(messageText);
+                List<Order> orders = orderService.getAllOrdersByDate(date.atStartOfDay());
+
+                StringBuilder sb = new StringBuilder();
+                buildOrdersMessage(sb, orders);
+
+                if (sb.isEmpty()) {
+                    return "Заказы за указанную дату не найдены.";
+                } else {
+                    cancel(telegramId);
+                    return sb.toString();
+                }
+            } catch (DateTimeParseException ex) {
+                return "Дата введена некорректно, попробуйте ещё раз или отмените поиск: /cancel";
+            }
+        }
+    }
+
     //--------------------------------------------Util CRUD-------------------------------------------------------------
+
+    private void buildOrdersMessage(StringBuilder sb, List<Order> orders) {
+        for (Order order : orders) {
+            LocalDateTime date = order.getDate();
+            AppUser appUser = appUserService.getAppUserByTelegramId(order.getTelegramUserId());
+
+            String comment = order.getComment();
+            if (comment.isBlank()) comment = "комментарий не добавлен.";
+            String orderMsg = "Заказ №" + order.getId() + ":\n" +
+                    "Имя заказчика: " + appUser.getFullName() + "\n" +
+                    "Наименование товара: " + order.getItemName() + "\n" +
+                    "Цена товара: " + order.getPrice() + "₽\n" +
+                    "Дата заказа: " + date.getHour() + ":" + date.getMinute() + " " + date.getDayOfMonth() + "/" + date.getMonthValue() + "\n" +
+                    "Комментарий к заказу: " + comment + "\n" +
+                    "------------------------------\n";
+            sb.append(orderMsg);
+        }
+    }
 
     private String parseInteger(String messageText, Function<Integer, String> setField, String errorMessage) {
         try {
@@ -361,20 +394,18 @@ public class ManagerBot implements AbstractBot {
         AppUser user = appUserService.getAppUserByTelegramId(telegramId);
         AppUserState state = user.getState();
 
-        if (state != DEFAULT) {
+        List<AppUserState> CRUDStates = List.of(CREATE_ITEM, DELETE_ITEM, UPDATE_ITEM);
+
+        if (CRUDStates.contains(state)) {
             user.setState(DEFAULT);
             appUserService.saveAppUser(user);
-
             CRUDItem = null;
-
             return showItem();
+        } else if (state == CHECK_HISTORY) {
+            user.setState(DEFAULT);
+            appUserService.saveAppUser(user);
+            return startCommandReceived(telegramId);
         }
         return startCommandReceived(telegramId);
-    }
-
-    //------------------------------------------------------------------------------------------------------------------
-
-    private String ordersHistory() {
-        return null;
     }
 }

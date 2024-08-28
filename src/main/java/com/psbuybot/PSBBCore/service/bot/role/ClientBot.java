@@ -173,7 +173,7 @@ public class ClientBot implements AbstractBot {
 
     private String showHistory(long telegramId) {
         StringBuilder sb = new StringBuilder();
-        List<Order> orders = orderService.getAllOrderByTelegramId(telegramId);
+        List<Order> orders = orderService.getAllOrdersByTelegramId(telegramId);
 
         sb.append("История заказов:\n");
         for(Order order : orders) {

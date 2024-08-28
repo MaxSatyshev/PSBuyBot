@@ -8,6 +8,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -24,8 +25,13 @@ public class OrderServiceImpl implements OrderService {
     }
 
     @Override
-    public List<Order> getAllOrderByTelegramId(Long telegramId) {
+    public List<Order> getAllOrdersByTelegramId(Long telegramId) {
         return orderRepository.findAllOrdersByTelegramUserId(telegramId);
+    }
+
+    @Override
+    public List<Order> getAllOrdersByDate(LocalDateTime date) {
+        return orderRepository.findAllOrdersByDate(date);
     }
 
     @Override

@@ -9,5 +9,6 @@ public enum AppUserState {
     //Менеджер
     CREATE_ITEM,
     DELETE_ITEM,
-    UPDATE_ITEM
+    UPDATE_ITEM,
+    CHECK_HISTORY
 }
