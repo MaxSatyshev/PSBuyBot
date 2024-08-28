@@ -2,11 +2,11 @@ package com.psbuybot.PSBBCore.model.enums;
 
 public enum Category {
     //Категории для продукта
-    Sony,
-    Xbox,
-    Nintendo,
+    SONY,
+    XBOX,
+    NINTENDO,
 
     //Категории для услуг
-    Subscribe,
-    Games
+    SUBSCRIBE,
+    GAMES
 }

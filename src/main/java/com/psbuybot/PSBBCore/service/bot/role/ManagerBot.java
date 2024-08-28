@@ -5,6 +5,8 @@ import com.psbuybot.PSBBCore.model.Item;
 import com.psbuybot.PSBBCore.model.Order;
 import com.psbuybot.PSBBCore.model.dto.ItemDto;
 import com.psbuybot.PSBBCore.model.enums.AppUserState;
+import com.psbuybot.PSBBCore.model.enums.Category;
+import com.psbuybot.PSBBCore.model.enums.SubCategory;
 import com.psbuybot.PSBBCore.service.AppUserService;
 import com.psbuybot.PSBBCore.service.ItemService;
 import com.psbuybot.PSBBCore.service.OrderService;
@@ -17,10 +19,14 @@ import org.telegram.telegrambots.meta.api.objects.Update;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.function.Function;
 
 import static com.psbuybot.PSBBCore.mapper.ItemMapper.map;
 import static com.psbuybot.PSBBCore.mapper.ItemMapper.mapToDto;
 import static com.psbuybot.PSBBCore.model.enums.AppUserState.*;
+import static com.psbuybot.PSBBCore.model.enums.Category.*;
+import static com.psbuybot.PSBBCore.model.enums.ItemType.PRODUCT;
+import static com.psbuybot.PSBBCore.model.enums.ItemType.SERVICE;
 import static com.psbuybot.PSBBCore.model.enums.OrderState.*;
 
 @Component
@@ -149,107 +155,224 @@ public class ManagerBot implements AbstractBot {
         return sb.toString();
     }
 
+    //--------------------------------------------Создание товара-------------------------------------------------------
+
     private String createItem(String messageText, long telegramId) {
         AppUser user = appUserService.getAppUserByTelegramId(telegramId);
+
+        // Состояние пользователя
+        if (user.getState() == DEFAULT) {
+            beginItemCreation(user);
+            return "Введите название добавляемого товара\nДля отмены - /cancel";
+        }
+
+        if (CRUDItem == null) {
+            return handleNewItemCreation(messageText);
+        }
+
+        return handleExistingItemCreation(messageText, telegramId);
+    }
+
+    private void beginItemCreation(AppUser user) {
+        user.setState(CREATE_ITEM);
+        appUserService.saveAppUser(user);
+    }
+
+    private String handleNewItemCreation(String messageText) {
         Item item = itemService.getItemByName(messageText);
+        if (item != null) {
+            return "Товар с таким именем уже существует\nДля отмены добавления - /cancel";
+        }
+
+        CRUDItem = ItemDto.builder().name(messageText).build();
+        return "Введите количество товара";
+    }
+
+    private String handleExistingItemCreation(String messageText, long telegramId) {
         String answer = "";
-//        if (user.getState() == DEFAULT) {
-//            user.setState(CREATE_ITEM);
-//            appUserService.saveAppUser(user);
-//            answer = "Введите наименование добавляемого товара\n" +
-//                    "Для отмены - /cancel";
-//        } else if (item == null) {
-//            item = Item.builder()
-//                    .name(messageText)
-//                    .build();
-//            itemService.saveItem(item);
-//            answer = "Введите количество товара";
-//        } else {
-//            if (item.) {
-//                item = Item.builder()
-//                        .name(messageText)
-//                        .build();
-//                itemService.saveItem(item);
-//                answer = "Введите количество товара";
-//            } else if (item.getCount() == null) {
-//                try {
-//                    int count = Integer.parseInt(messageText);
-//                    item.setCount(count);
-//                    itemService.saveItem(item);
-//                } catch (final NumberFormatException e) {
-//                    return "Количество товара должно быть целым числом.";
-//                }
-//            }
-//            if (item.ge)
-//        }
+
+        if (CRUDItem.getCount() == null) {
+            answer = parseAndSetCount(messageText);
+        } else if (CRUDItem.getPrice() == null) {
+            answer = parseAndSetPrice(messageText);
+        } else if (CRUDItem.getCategory() == null) {
+            answer = parseAndSetCategory(messageText, telegramId);
+        } else if (CRUDItem.getSubCategory() == null) {
+            answer = parseAndSetSubCategory(messageText, telegramId);
+        }
+
         return answer;
     }
+
+    private String parseAndSetCount(String messageText) {
+        return parseInteger(messageText, (count) -> {
+            CRUDItem.setCount(count);
+            return "Введите цену товара";
+        }, "Количество товара должно быть целым числом.");
+    }
+
+    private String parseAndSetPrice(String messageText) {
+        return parseInteger(messageText, (price) -> {
+            CRUDItem.setPrice(price);
+            return getCategoryPrompt();
+        }, "Цена товара должна быть целым числом.");
+    }
+
+    private String getCategoryPrompt() {
+        return """
+                Введите категорию товара из представленных ниже:
+                SONY
+                XBOX
+                NINTENDO
+                SUBSCRIBE
+                GAMES""";
+    }
+
+    private String parseAndSetCategory(String messageText, long telegramId) {
+        try {
+            Category category = Category.valueOf(messageText.toUpperCase());
+            CRUDItem.setCategory(category);
+            return handleCategorySelection(category, telegramId);
+        } catch (IllegalArgumentException e) {
+            return "Категория введена некорректно.";
+        }
+    }
+
+    private String handleCategorySelection(Category category, long telegramId) {
+        if (category == SONY || category == XBOX || category == NINTENDO) {
+            return """
+                    Введите подкатегорию товара из представленных ниже:
+                    GAME_STATION
+                    CONTROLLER
+                    CHARGING_STATION""";
+        } else {
+            CRUDItem.setType(SERVICE);
+            itemService.saveItem(map(CRUDItem));
+            String answer = String.format("Товар %s успешно добавлен!", CRUDItem.getName());
+            cancel(telegramId);
+            return answer;
+        }
+    }
+
+    private String parseAndSetSubCategory(String messageText, long telegramId) {
+        try {
+            SubCategory subCategory = SubCategory.valueOf(messageText.toUpperCase());
+            CRUDItem.setSubCategory(subCategory);
+            CRUDItem.setType(PRODUCT);
+            itemService.saveItem(map(CRUDItem));
+            String answer = String.format("Товар %s успешно добавлен!", CRUDItem.getName());
+            cancel(telegramId);
+            return answer;
+        } catch (IllegalArgumentException e) {
+            return "Подкатегория введена некорректно.";
+        }
+    }
+
+    //--------------------------------------------Удаление товара-------------------------------------------------------
 
     private String deleteItem(String messageText, long telegramId) {
         AppUser user = appUserService.getAppUserByTelegramId(telegramId);
-        String answer;
-        if (user.getState() == DEFAULT) {
-            user.setState(DELETE_ITEM);
-            appUserService.saveAppUser(user);
-            answer = "Введите название удаляемого товара\n" +
-                    "Для отмены - /cancel";
-        } else {
-            Item item = itemService.getItemByName(messageText);
 
-            if (item == null) {
-                answer = "Товар с таким именем не найден. Попробуй ещё раз\n" +
-                        "Для отмены - /cancel";
-            } else {
-                itemService.deleteItem(item);
-                answer = "Товар " + messageText + " успешно удален.";
-                cancel(telegramId);
-            }
+        if (user.getState() == DEFAULT) {
+            initiateItemDeletion(user);
+            return "Введите название удаляемого товара\nДля отмены - /cancel";
         }
-        return answer;
+
+        return processItemDeletion(messageText, telegramId);
     }
+
+    private void initiateItemDeletion(AppUser user) {
+        user.setState(DELETE_ITEM);
+        appUserService.saveAppUser(user);
+    }
+
+    private String processItemDeletion(String messageText, long telegramId) {
+        Item item = itemService.getItemByName(messageText);
+
+        if (item == null) {
+            return "Товар с таким именем не найден. Попробуй ещё раз\nДля отмены - /cancel";
+        }
+
+        itemService.deleteItem(item);
+        cancel(telegramId);
+        return "Товар " + messageText + " успешно удален.";
+    }
+
+    //--------------------------------------------Обновление количества товара------------------------------------------
 
     private String updateCountItem(String messageText, long telegramId) {
         AppUser user = appUserService.getAppUserByTelegramId(telegramId);
-        String answer;
+
         if (user.getState() == DEFAULT) {
-            user.setState(UPDATE_ITEM);
-            appUserService.saveAppUser(user);
-            answer = "Введите название обновляемого товара\n" +
-                    "Для отмены - /cancel";
-        } else {
-            if (CRUDItem == null) {
-                Item item = itemService.getItemByName(messageText);
-                if (item == null) {
-                    answer = "Товар с таким именем не найден. Попробуйте ещё раз\n" +
-                            "Для отмены - /cancel";
-                } else {
-                    CRUDItem = mapToDto(item);
-                    answer = "Введите количество товара";
-                }
-            } else {
-                try {
-                    int count = Integer.parseInt(messageText);
-                    CRUDItem.setCount(count);
-                    itemService.saveItem(map(CRUDItem));
-                    answer = "Количество товара " + messageText + " успешно обновлено.";
-                    cancel(telegramId);
-                } catch (NumberFormatException e) {
-                    return "Количество товара введено некорректно, пожалуйста введите целое число";
-                }
-            }
+            initiateItemUpdate(user);
+            return "Введите название обновляемого товара\nДля отмены - /cancel";
         }
-        return answer;
+
+        return processItemCountUpdate(messageText, telegramId);
+    }
+
+    private void initiateItemUpdate(AppUser user) {
+        user.setState(UPDATE_ITEM);
+        appUserService.saveAppUser(user);
+    }
+
+    private String processItemCountUpdate(String messageText, long telegramId) {
+        if (CRUDItem == null) {
+            return handleItemSearch(messageText);
+        } else {
+            return handleCountUpdate(messageText, telegramId);
+        }
+    }
+
+    private String handleItemSearch(String messageText) {
+        Item item = itemService.getItemByName(messageText);
+
+        if (item == null) {
+            return "Товар с таким именем не найден. Попробуйте ещё раз\nДля отмены - /cancel";
+        }
+
+        CRUDItem = mapToDto(item);
+        return "Введите количество товара";
+    }
+
+    private String handleCountUpdate(String messageText, long telegramId) {
+        return parseInteger(messageText, (count) -> {
+            CRUDItem.setPrice(count);
+            CRUDItem.setCount(count);
+            itemService.saveItem(map(CRUDItem));
+            String answer = String.format("Количество товара %s успешно обновлено!", CRUDItem.getName());
+            cancel(telegramId);
+            return answer;
+        }, "Количество товара должно быть целым числом.");
+    }
+
+    //--------------------------------------------Util CRUD-------------------------------------------------------------
+
+    private String parseInteger(String messageText, Function<Integer, String> setField, String errorMessage) {
+        try {
+            int value = Integer.parseInt(messageText);
+            return setField.apply(value);
+        } catch (NumberFormatException e) {
+            return errorMessage;
+        }
     }
 
     private String cancel(long telegramId) {
         AppUser user = appUserService.getAppUserByTelegramId(telegramId);
-        user.setState(DEFAULT);
-        appUserService.saveAppUser(user);
+        AppUserState state = user.getState();
 
-        CRUDItem = null;
+        if (state != DEFAULT) {
+            user.setState(DEFAULT);
+            appUserService.saveAppUser(user);
 
-        return showItem();
+            CRUDItem = null;
+
+            return showItem();
+        }
+        return startCommandReceived(telegramId);
     }
+
+    //------------------------------------------------------------------------------------------------------------------
 
     private String ordersHistory() {
         return null;

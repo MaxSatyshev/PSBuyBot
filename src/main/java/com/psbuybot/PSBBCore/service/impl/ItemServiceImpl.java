@@ -50,7 +50,7 @@ public class ItemServiceImpl implements ItemService {
     }
 
     public String buildSonyMessage(StringBuilder sb) {
-        List<Item> items = getAllItemsByCategory(Sony);
+        List<Item> items = getAllItemsByCategory(SONY);
 
         sb.append("----------Sony----------");
         buildItemsMessageWithSubCategory(sb, items);
@@ -59,7 +59,7 @@ public class ItemServiceImpl implements ItemService {
     }
 
     public String buildXboxMessage(StringBuilder sb) {
-        List<Item> items = getAllItemsByCategory(Xbox);
+        List<Item> items = getAllItemsByCategory(XBOX);
 
         sb.append("----------Xbox----------");
         buildItemsMessageWithSubCategory(sb, items);
@@ -68,7 +68,7 @@ public class ItemServiceImpl implements ItemService {
     }
 
     public String buildNintendoMessage(StringBuilder sb) {
-        List<Item> items = getAllItemsByCategory(Nintendo);
+        List<Item> items = getAllItemsByCategory(NINTENDO);
 
         sb.append("----------Nintendo----------");
         buildItemsMessageWithSubCategory(sb, items);
@@ -77,8 +77,8 @@ public class ItemServiceImpl implements ItemService {
     }
 
     public String buildServiceMessage(StringBuilder sb) {
-        List<Item> subscribeItems = getAllItemsByCategory(Subscribe);
-        List<Item> gamesItems = getAllItemsByCategory(Games);
+        List<Item> subscribeItems = getAllItemsByCategory(SUBSCRIBE);
+        List<Item> gamesItems = getAllItemsByCategory(GAMES);
 
         sb.append("----------Service----------");
         buildItemsMessage(sb, subscribeItems);
