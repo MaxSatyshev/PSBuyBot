@@ -6,6 +6,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import org.telegram.telegrambots.meta.api.objects.Update;
+import org.telegram.telegrambots.meta.api.objects.replykeyboard.InlineKeyboardMarkup;
 
 @Component
 @RequiredArgsConstructor
@@ -15,7 +16,7 @@ public class TechSpecialistBot implements AbstractBot {
     private AppUserService appUserService;
 
     @Override
-    public String go(String messageText, long telegramId, Update update) {
+    public String go(String messageText, long telegramId, Update update, InlineKeyboardMarkup inlineKeyboardMarkup) {
         return null;
     }
 }

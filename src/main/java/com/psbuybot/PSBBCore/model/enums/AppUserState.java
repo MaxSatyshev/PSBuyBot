@@ -5,6 +5,7 @@ public enum AppUserState {
 
     //Клиент
     MAKING_ORDER,
+    UPDATE_INFO,
 
     //Менеджер
     CREATE_ITEM,

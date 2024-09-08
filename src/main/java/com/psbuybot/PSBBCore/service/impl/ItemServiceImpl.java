@@ -5,9 +5,12 @@ import com.psbuybot.PSBBCore.model.enums.Category;
 import com.psbuybot.PSBBCore.model.enums.SubCategory;
 import com.psbuybot.PSBBCore.repository.ItemRepository;
 import com.psbuybot.PSBBCore.service.ItemService;
+import com.psbuybot.PSBBCore.util.ButtonUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.telegram.telegrambots.meta.api.objects.replykeyboard.InlineKeyboardMarkup;
+import org.telegram.telegrambots.meta.api.objects.replykeyboard.buttons.InlineKeyboardButton;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -117,5 +120,44 @@ public class ItemServiceImpl implements ItemService {
                 .append(" шт. ")
                 .append(item.getPrice())
                 .append(" ₽\n");
+    }
+
+    //------------------------------------------------------------------------------------------------------------------
+
+    public void buildSonyMessageWithButton(InlineKeyboardMarkup inlineKeyboardMarkup) {
+        List<Item> items = getAllItemsByCategory(SONY);
+        buildItemsButton(items, inlineKeyboardMarkup, true);
+    }
+
+    public void buildXboxMessageWithButton(InlineKeyboardMarkup inlineKeyboardMarkup) {
+        List<Item> items = getAllItemsByCategory(XBOX);
+        buildItemsButton(items, inlineKeyboardMarkup, true);
+    }
+
+    public void buildNintendoMessageWithButton(InlineKeyboardMarkup inlineKeyboardMarkup) {
+        List<Item> items = getAllItemsByCategory(NINTENDO);
+        buildItemsButton(items, inlineKeyboardMarkup, true);
+    }
+
+    public void buildServiceMessageWithButton(InlineKeyboardMarkup inlineKeyboardMarkup) {
+        List<Item> items = new ArrayList<>();
+        items.addAll(getAllItemsByCategory(SUBSCRIBE));
+        items.addAll(getAllItemsByCategory(GAMES));
+
+        buildItemsButton(items, inlineKeyboardMarkup, true);
+    }
+
+    public void buildItemsButton(List<Item> items, InlineKeyboardMarkup inlineKeyboardMarkup, boolean needBackButton) {
+        List<List<InlineKeyboardButton>> rowsInLine = new ArrayList<>();
+        for (Item item : items) {
+            ButtonUtil.setButton(rowsInLine, buildItemInfo(item), item.getName());
+        }
+        if (needBackButton) ButtonUtil.setButton(rowsInLine, "Назад", "/menu");
+
+        inlineKeyboardMarkup.setKeyboard(rowsInLine);
+    }
+
+    private String buildItemInfo(Item item) {
+        return item.getName() + ": " + item.getCount() + "шт. " + item.getPrice() + "₽";
     }
 }

@@ -25,6 +25,11 @@ public class OrderServiceImpl implements OrderService {
     }
 
     @Override
+    public void deleteOrder(Order order) {
+        orderRepository.delete(order);
+    }
+
+    @Override
     public List<Order> getAllOrdersByTelegramId(Long telegramId) {
         return orderRepository.findAllOrdersByTelegramUserId(telegramId);
     }
